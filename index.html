@@ -99,15 +99,73 @@ for(let i=0;i<7;i++){let b=mesh(new THREE.ConeGeometry(1.15,.12,24,1,true),new T
 // Scene-specific atmospheric groups and motion
 const bookGlow=new THREE.PointLight(0xffd27b,0,12);bookGlow.position.set(0,2,2);world.add(bookGlow);
 const pathLight=new THREE.PointLight(0x9ccfa9,0,20);pathLight.position.set(0,1,-5);world.add(pathLight);
-const titles=['PEMBUKAAN & PUJIAN','SHALAWAT & RISALAH','CAHAYA ILMU & PETUNJUK'];
-const tracks=[{file:'audio_01.mp3',srt:'audio_01.srt',sub:[]},{file:'audio_02.mp3',srt:'audio_02.srt',sub:[]},{file:'audio_03.mp3',srt:'audio_03.srt',sub:[]}];
+
+// Scene 4: a moving library wall of illuminated classical manuscripts.
+const library=new THREE.Group();world.add(library);
+for(let row=0;row<3;row++){
+  box(15,.22,.65,gold,-8,1.0+row*1.65,-10,library);
+  for(let j=0;j<17;j++){
+    let h=.78+(j%4)*.17, w=.42+(j%3)*.08;
+    let b=box(w,h,.48,[green,gold,cream][(j+row)%3],-7.35+j*.88,1.11+row*1.65+h/2,-10,library);
+    b.rotation.z=(j%2?-.035:.035);
+    box(w*.62,.018,.025,goldSoft,b.position.x,b.position.y,-9.74,library);
+  }
+}
+const libraryGlow=new THREE.PointLight(0xffd58a,0,25);libraryGlow.position.set(0,5,-7);world.add(libraryGlow);
+
+// Scene 5: manuscript desk, rolling scroll and animated writing quill.
+const writingDesk=new THREE.Group();writingDesk.position.set(0,-.05,1.8);world.add(writingDesk);
+box(7,.28,3.2,gold,0,.9,0,writingDesk);box(6.8,.12,3,green,0,1.1,0,writingDesk);
+for(let x of [-2.8,2.8])for(let z of [-1,1])box(.22,1.15,.22,gold,x,.35,z,writingDesk);
+const parchment=box(3.8,.08,2.05,cream,-.2,1.22,-.1,writingDesk);
+for(let k=0;k<7;k++)box(2.7,.012,.025,goldSoft,-.2,1.27,-.82+k*.27,writingDesk);
+const scrollRoll=cylinder(.13,.13,2.25,goldSoft,0,1.34,-1.12,writingDesk);scrollRoll.rotation.z=Math.PI/2;
+const quillRig=new THREE.Group();quillRig.position.set(1.2,1.5,.4);writingDesk.add(quillRig);
+let feather=mesh(new THREE.ConeGeometry(.18,1.65,10),cream,quillRig);feather.rotation.z=-.38;feather.position.y=.55;
+let quillShaft=cylinder(.018,.018,1.8,gold,.0,.5,0,quillRig);quillShaft.rotation.z=-.38;
+let inkTip=mesh(new THREE.ConeGeometry(.07,.3,8),gold,quillRig);inkTip.position.set(-.35,-.25,0);inkTip.rotation.z=Math.PI;
+
+// Scene 6: an abstract illuminated gateway and honor medallion; no human figure or portrait.
+const honorGate=new THREE.Group();world.add(honorGate);honorGate.position.set(0,0,-8);
+const gateArch=makeArch(honorGate,0,0,0,1.8);
+const honorRings=new THREE.Group();honorRings.position.set(0,4.1,.2);honorGate.add(honorRings);
+for(let j=0;j<5;j++){let r=mesh(new THREE.TorusGeometry(1.05+j*.33,.035,8,80),j%2?goldSoft:gold,honorRings);r.rotation.z=j*.19}
+const honorCore=mesh(new THREE.IcosahedronGeometry(.52,1),new THREE.MeshBasicMaterial({color:0xffe0a0,wireframe:true}),honorRings);
+const honorLight=new THREE.PointLight(0xffd47d,0,35);honorLight.position.set(0,4.2,-6);world.add(honorLight);
+
+// Scene 7: genealogical tree with animated connecting branches and glowing lineage nodes.
+const lineage=new THREE.Group();world.add(lineage);lineage.position.set(0,1.0,-7);
+const nodeMat=new THREE.MeshBasicMaterial({color:0xffd783});
+const lineageNodes=[];
+function lineBetween(parent,a,b,mat=goldSoft){
+ const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));
+ const o=mesh(new THREE.CylinderGeometry(.025,.025,d.length(),8),mat,parent);
+ o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);
+ o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;
+}
+function addNode(x,y,label){
+ const n=mesh(new THREE.SphereGeometry(.15,16,16),nodeMat,lineage);n.position.set(x,y,0);n.scale.setScalar(.05);n.userData={target:1,label};lineageNodes.push(n);
+ const halo=mesh(new THREE.TorusGeometry(.25,.018,6,32),goldSoft,lineage);halo.position.set(x,y,0);halo.scale.setScalar(.05);
+ n.userData.halo=halo;return [x,y,0];
+}
+const rootA=addNode(0,5.7,'Syaikh Abdul Qadir Al-Jilani');
+const rootB=addNode(0,3.9,'Syaikh Abu Shalih Musa Janki Dausat');
+lineBetween(lineage,rootA,rootB);
+const branches=[[-3.5,2.0],[0,2.0],[3.5,2.0]];
+branches.forEach((pt,i)=>{let v=addNode(pt[0],pt[1],i===1?'Silsilah nasab':'Rangkaian nasab');lineBetween(lineage,rootB,v);});
+const lower=[[-4.8,.25],[-2.4,.25],[2.4,.25],[4.8,.25]];
+lower.forEach((pt,i)=>{let parent=branches[i<2?0:2];let v=addNode(pt[0],pt[1],'Silsilah');lineBetween(lineage,parent,v);});
+const lineageGlow=new THREE.PointLight(0xffd37a,0,28);lineageGlow.position.set(0,4,-5);world.add(lineageGlow);
+
+const titles=['PEMBUKAAN & PUJIAN','SHALAWAT & RISALAH','CAHAYA ILMU & PETUNJUK','KETELADANAN ULAMA','PENYUSUN KITAB MANAQIB','SYAIKH ABDUL QADIR AL-JILANI','NASAB & PENUTUP BAB PERTAMA'];
+const tracks=Array.from({length:7},(_,i)=>({file:`audio_0${i+1}.mp3`,srt:`audio_0${i+1}.srt`,sub:[]}));
 function parseSrt(s){return s.trim().split(/\r?\n\r?\n/).map(block=>{let l=block.split(/\r?\n/);if(l.length<3)return null;let t=l[1].split(' --> '),sec=v=>{let [h,m,x]=v.replace(',','.').split(':');return +h*3600+ +m*60+ +x};return{a:sec(t[0]),b:sec(t[1]),text:l.slice(2).join('\n')}}).filter(Boolean)}
 async function loadSubs(){for(let t of tracks)t.sub=parseSrt(await fetch('assets/'+t.srt).then(r=>r.text()))}
 let index=0,isPlaying=false,subIndex=-1;
-function chooseTrack(i,autoplay=false){index=i;audio.src='assets/'+tracks[i].file;audio.load();$('#sceneTitle').innerHTML=titles[i]+'<br><span id="sceneCount">SCENE 0'+(i+1)+' / 03</span>';$('#subtitle').textContent='';subIndex=-1;if(autoplay)audio.play().catch(()=>{})}
+function chooseTrack(i,autoplay=false){index=i;audio.src='assets/'+tracks[i].file;audio.load();$('#sceneTitle').innerHTML=titles[i]+'<br><span id="sceneCount">SCENE 0'+(i+1)+' / 07</span>';$('#subtitle').textContent='';subIndex=-1;if(autoplay)audio.play().catch(()=>{})}
 audio.addEventListener('timeupdate',()=>{let t=audio.currentTime,c=tracks[index].sub.findIndex(q=>t>=q.a&&t<=q.b);if(c!==subIndex){subIndex=c;$('#subtitle').style.opacity=c<0?0:1;$('#subtitle').textContent=c<0?'':tracks[index].sub[c].text}$('#progress').style.width=(t/(audio.duration||1)*100)+'%';$('#time').textContent=new Date(t*1000).toISOString().slice(14,19)});
-audio.addEventListener('ended',()=>{if(index<2)chooseTrack(index+1,true);else{isPlaying=false;$('#play').textContent='▶ PUTAR LAGI'}});
-$('#play').onclick=async()=>{await loadSubs();if(!isPlaying){if(index===2&&audio.ended)chooseTrack(0);isPlaying=true;$('#play').textContent='Ⅱ JEDA';audio.play().catch(()=>{})}else{audio.pause();isPlaying=false;$('#play').textContent='▶ LANJUTKAN'}};
+audio.addEventListener('ended',()=>{if(index<6)chooseTrack(index+1,true);else{isPlaying=false;$('#play').textContent='▶ PUTAR LAGI'}});
+$('#play').onclick=async()=>{await loadSubs();if(!isPlaying){if(index===6&&audio.ended)chooseTrack(0);isPlaying=true;$('#play').textContent='Ⅱ JEDA';audio.play().catch(()=>{})}else{audio.pause();isPlaying=false;$('#play').textContent='▶ LANJUTKAN'}};
 $('#restart').onclick=async()=>{await loadSubs();isPlaying=true;$('#play').textContent='Ⅱ JEDA';chooseTrack(0,true)};
 loadSubs().then(()=>$('#loader').style.display='none').catch(e=>{$('#loader').textContent='GAGAL MEMUAT SRT — jalankan melalui server lokal'});
 chooseTrack(0);
@@ -151,6 +209,47 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
   pathLight.intensity=20+Math.sin(elapsed*1.5)*4;bookGlow.intensity=8;
   particles.rotation.y=Math.sin(elapsed*.08)*.12;
   ringPulse();
+ }
+
+ // Scene 4: cinematic tracking move along shelves; book spines brighten in a wave.
+ if(index===3){
+  hingeL.rotation.y=-1.18;hingeR.rotation.y=1.18;
+  camera.position.set(mix(-8,4,smooth(t/38)),4.6+Math.sin(elapsed*.35)*.18,10.5);
+  camera.lookAt(0,3.0,-8.5);
+  world.rotation.y=Math.sin(elapsed*.12)*.045;
+  libraryGlow.intensity=22+Math.sin(elapsed*1.4)*5;
+  library.children.forEach((o,i)=>{if(o.geometry?.type==='BoxGeometry'&&o.position.z<-9.7)o.material.emissive?.setHex?.(0x241707)});
+  bookGlow.intensity=4;
+ }
+ // Scene 5: close-up of the manuscript; quill sweeps over the page and scroll unfurls.
+ if(index===4){
+  camera.position.set(4.8+Math.sin(elapsed*.22)*.45,4.0,8.2);
+  camera.lookAt(0,1.4,1.5);
+  writingDesk.rotation.y=Math.sin(elapsed*.18)*.045;
+  quillRig.rotation.z=Math.sin(elapsed*2.2)*.24-.22;
+  quillRig.position.x=.3+Math.sin(elapsed*.7)*.8;
+  scrollRoll.rotation.x=elapsed*.28;
+  bookGlow.intensity=16+Math.sin(elapsed*2)*4;libraryGlow.intensity=5;
+  particles.rotation.y=Math.sin(elapsed*.16)*.1;
+ }
+ // Scene 6: a slow reveal of the luminous gateway and rotating honor motif.
+ if(index===5){
+  camera.position.set(Math.sin(elapsed*.14)*2.2,5.4,18-4*smooth(t/39));
+  camera.lookAt(0,3.4,-7.5);
+  honorRings.rotation.z=elapsed*.22;honorRings.rotation.y=Math.sin(elapsed*.3)*.22;
+  honorCore.rotation.x=elapsed*.4;honorCore.rotation.y=elapsed*.55;
+  honorLight.intensity=30+Math.sin(elapsed*1.8)*8;
+  honorGate.scale.setScalar(1+.025*Math.sin(elapsed*.7));
+  pathLight.intensity=15;bookGlow.intensity=4;
+ }
+ // Scene 7: lineage builds node-by-node; camera cranes upward from the root toward the ancestry.
+ if(index===6){
+  camera.position.set(Math.sin(elapsed*.12)*.5,mix(3.1,8.2,smooth(t/47)),mix(15,19,smooth(t/47)));
+  camera.lookAt(0,mix(3.0,4.0,smooth(t/47)),-7);
+  lineage.rotation.y=Math.sin(elapsed*.12)*.045;
+  lineageNodes.forEach((n,i)=>{let v=smooth((t-i*2.2)/1.7);n.scale.setScalar(.05+.95*v);n.userData.halo.scale.setScalar(.05+.95*v);n.userData.halo.rotation.z=elapsed*.4+i*.3});
+  lineageGlow.intensity=22+Math.sin(elapsed*1.5)*5;
+  pathLight.intensity=14;honorRings.rotation.z=elapsed*.05;
  }
  function ringPulse(){for(let i=0;i<9;i++){let o=world.children.find(x=>x.geometry?.type==='TorusGeometry'&&Math.abs(x.position.z-(-1-i*1.35))<.03);if(o){o.scale.setScalar(1+.025*Math.sin(elapsed*1.6-i*.3));o.material.opacity=.1+.06*(.5+.5*Math.sin(elapsed*1.4-i*.35))}}}
  // Keep light levels and framing alive even when paused
