@@ -14,8 +14,17 @@ button{background:#112c20dd;border:1px solid #b99a53;color:#f4e8c8;padding:8px 1
 #loader{position:absolute;inset:0;display:grid;place-items:center;background:#06140f;color:#e6d19a;font:14px Arial;letter-spacing:.15em}
 @media(max-width:600px){#subtitle{font-size:3vw;bottom:18%}#controls{font-size:9px;gap:4px}button{padding:5px 8px}#status{font-size:7px}}
 </style></head><body>
+<div id="intro" style="position:fixed;inset:0;z-index:50;background:#020806;display:grid;place-items:center">
+  <div style="width:min(100vw,177.7778vh);aspect-ratio:16/9;position:relative;background:#000">
+    <video id="hookVideo" playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;background:#000">
+      <source src="assets/hook_intro.mp4" type="video/mp4">
+    </video>
+    <button id="startEpisode" style="position:absolute;left:50%;bottom:5%;transform:translateX(-50%);font: bold 16px Arial;background:#b58a43;color:#17140e;border:0;padding:12px 22px;border-radius:6px">▶ MULAI EPISODE</button>
+    <button id="skipHook" style="position:absolute;right:3%;bottom:5%;font:14px Arial">Lewati Hook</button>
+  </div>
+</div>
 <div id="app"><canvas id="screen"></canvas><div id="vignette"></div>
-<div id="top"><div id="brandLockup"><img src="assets/logo_anina.png" alt="Logo Anina"><div id="mark">MANAQIB • EPISODE 01</div></div><div id="sceneTitle">PEMBUKAAN<br><span id="sceneCount">SCENE 01 / 03</span></div></div>
+<div id="top"><div id="brandLockup"><img src="assets/logo_anina.png" alt="Logo Anina"><div id="mark">MANAQIB • EPISODE 01</div></div><div id="sceneTitle">PEMBUKAAN<br><span id="sceneCount">SCENE 01 / 07</span></div></div>
 <div id="subtitle"></div><div id="subline"><div id="progress"></div></div>
 <div id="controls"><button id="play">▶ MULAI</button><button id="restart">↺ ULANGI</button><span id="time">00:00</span><span id="status">CINEMATIC ISLAMIC ILLUSTRATION</span></div><div id="loader">MENYIAPKAN ANIMASI…</div></div>
 <audio id="audio" preload="auto"></audio>
@@ -165,8 +174,18 @@ let index=0,isPlaying=false,subIndex=-1;
 function chooseTrack(i,autoplay=false){index=i;audio.src='assets/'+tracks[i].file;audio.load();$('#sceneTitle').innerHTML=titles[i]+'<br><span id="sceneCount">SCENE 0'+(i+1)+' / 07</span>';$('#subtitle').textContent='';subIndex=-1;if(autoplay)audio.play().catch(()=>{})}
 audio.addEventListener('timeupdate',()=>{let t=audio.currentTime,c=tracks[index].sub.findIndex(q=>t>=q.a&&t<=q.b);if(c!==subIndex){subIndex=c;$('#subtitle').style.opacity=c<0?0:1;$('#subtitle').textContent=c<0?'':tracks[index].sub[c].text}$('#progress').style.width=(t/(audio.duration||1)*100)+'%';$('#time').textContent=new Date(t*1000).toISOString().slice(14,19)});
 audio.addEventListener('ended',()=>{if(index<6)chooseTrack(index+1,true);else{isPlaying=false;$('#play').textContent='▶ PUTAR LAGI'}});
-$('#play').onclick=async()=>{await loadSubs();if(!isPlaying){if(index===6&&audio.ended)chooseTrack(0);isPlaying=true;$('#play').textContent='Ⅱ JEDA';audio.play().catch(()=>{})}else{audio.pause();isPlaying=false;$('#play').textContent='▶ LANJUTKAN'}};
+$('#play').onclick=async()=>{await loadSubs();if(intro.style.display!=='none'){hookVideo.play().catch(()=>{});$('#startEpisode').style.display='none';return}if(!isPlaying){if(index===6&&audio.ended)chooseTrack(0);isPlaying=true;$('#play').textContent='Ⅱ JEDA';audio.play().catch(()=>{})}else{audio.pause();isPlaying=false;$('#play').textContent='▶ LANJUTKAN'}};
 $('#restart').onclick=async()=>{await loadSubs();isPlaying=true;$('#play').textContent='Ⅱ JEDA';chooseTrack(0,true)};
+const intro=$('#intro'),hookVideo=$('#hookVideo');
+function beginEpisode(){
+  intro.style.display='none';
+  hookVideo.pause();
+  hookVideo.currentTime=0;
+  $('#restart').click();
+}
+$('#startEpisode').onclick=()=>{hookVideo.play().catch(()=>{});$('#startEpisode').style.display='none';};
+$('#skipHook').onclick=()=>beginEpisode();
+hookVideo.addEventListener('ended',()=>beginEpisode());
 loadSubs().then(()=>$('#loader').style.display='none').catch(e=>{$('#loader').textContent='GAGAL MEMUAT SRT — jalankan melalui server lokal'});
 chooseTrack(0);
 // smoothstep and choreography: three distinct camera/prop sequences, driven by each audio timeline
